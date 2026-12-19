@@ -26,6 +26,9 @@ def _load(task, modules, names):
             mod = importlib.import_module(module)
         except ImportError:
             continue
+        except Exception as exc:          # teammate's file crashes on import
+            STATUS[task] = f"STUB ({module}.py failed to import: {type(exc).__name__}: {exc})"
+            continue
         funcs = {}
         for canon, aliases in names.items():
             for alias in aliases:
@@ -36,7 +39,8 @@ def _load(task, modules, names):
             STATUS[task] = f"REAL ({module}.py)"
             return funcs
     stubs = importlib.import_module("stubs")
-    STATUS[task] = f"STUB (no {' / '.join(m + '.py' for m in modules)} with the expected functions)"
+    if not STATUS.get(task, "").startswith("STUB ("):
+        STATUS[task] = f"STUB (no {' / '.join(m + '.py' for m in modules)} with the expected functions)"
     return {canon: getattr(stubs, canon) for canon in names}
 
 
