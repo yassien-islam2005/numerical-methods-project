@@ -14,17 +14,30 @@ import numpy as np
 STATUS = {}
 
 
-def _load(task, module, names):
-    """Return {name: function}, from the real module if it exists, else stubs."""
-    try:
-        mod = importlib.import_module(module)
-        funcs = {n: getattr(mod, n) for n in names}
-        STATUS[task] = f"REAL ({module}.py)"
-    except (ImportError, AttributeError):
-        mod = importlib.import_module("stubs")
-        funcs = {n: getattr(mod, n) for n in names}
-        STATUS[task] = f"STUB (no {module}.py with {', '.join(names)})"
-    return funcs
+def _load(task, modules, names):
+    """Return {canonical_name: function}.
+
+    modules: candidate module names, tried in order.
+    names:   {canonical_name: [accepted function names]}.
+    Uses the teammate's real module when found; otherwise stubs.py.
+    """
+    for module in modules:
+        try:
+            mod = importlib.import_module(module)
+        except ImportError:
+            continue
+        funcs = {}
+        for canon, aliases in names.items():
+            for alias in aliases:
+                if hasattr(mod, alias):
+                    funcs[canon] = getattr(mod, alias)
+                    break
+        if len(funcs) == len(names):
+            STATUS[task] = f"REAL ({module}.py)"
+            return funcs
+    stubs = importlib.import_module("stubs")
+    STATUS[task] = f"STUB (no {' / '.join(m + '.py' for m in modules)} with the expected functions)"
+    return {canon: getattr(stubs, canon) for canon in names}
 
 
 from report_error import report_error                      # A  (real)
@@ -37,11 +50,15 @@ STATUS["A"] = "REAL (report_error.py)"
 STATUS["D"] = "REAL (root_finding.py)"
 STATUS["G"] = "REAL (ode_solvers.py)"
 
-_B = _load("B", "interpolation", ["interpolate"])
-_C = _load("C", "least_squares", ["line_fit"])
-_E = _load("E", "finite_differences",
-           ["forward_diff", "backward_diff", "central_diff", "second_diff"])
-_F = _load("F", "integration", ["trapz", "simpson"])
+_B = _load("B", ["interpolation", "interpolate", "task_b"],
+           {"interpolate": ["interpolate"]})
+_C = _load("C", ["line_fit", "least_squares"],
+           {"line_fit": ["line_fit"]})
+_E = _load("E", ["differentiation", "finite_differences"],
+           {"forward_diff": ["forward_diff"], "backward_diff": ["backward_diff"],
+            "central_diff": ["central_diff"],
+            "second_diff": ["second_derivative", "second_diff"]})
+_F = _load("F", ["integration"], {"trapz": ["trapz"], "simpson": ["simpson"]})
 STATUS["H"] = "REAL (main.py, test_main.py, README.md)"
 
 LIMIT = 23.0        # C  service limit (same as Task D)
@@ -52,13 +69,17 @@ TOLERANCE = 5.0     # %  accepted reading error
 # If a teammate's function has a different signature or return keys, this is
 # the ONLY place to change.
 def call_interpolate(x, y, x_new):                  # -> value, kind
-    r = _B["interpolate"](x, y, x_new)
-    return r["value"], r["kind"]
+    r = _B["interpolate"](list(map(float, x)), list(map(float, y)), float(x_new))
+    kind = "extrapolation" if (r.get("is_extrapolation")
+                               or r.get("method") == "extrapolation") \
+        else r.get("method", "interpolation")
+    return r["value"], kind
 
 
-def call_line_fit(x, y):                            # -> a, b, sse
-    r = _C["line_fit"](x, y)
-    return r["a"], r["b"], r["sse"]
+def call_line_fit(x, y):                            # -> intercept, slope, sse
+    # Real Task C (line_fit.py) fits y = a*x + b, so a = SLOPE, b = INTERCEPT.
+    r = _C["line_fit"](list(map(float, x)), list(map(float, y)))
+    return r["b"], r["a"], r["sse"]
 
 
 def call_diffs(f, x, h):                            # -> dict of 4 numbers
@@ -69,6 +90,7 @@ def call_diffs(f, x, h):                            # -> dict of 4 numbers
 
 
 def call_integrals(x, y):                           # -> trapz, simpson
+    x, y = list(map(float, x)), list(map(float, y))
     return _F["trapz"](x, y), _F["simpson"](x, y)
 
 

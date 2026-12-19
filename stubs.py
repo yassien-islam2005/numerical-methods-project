@@ -1,8 +1,7 @@
 """PLACEHOLDERS for tasks whose files are not in the repo yet (B, C, E, F).
 
 These exist ONLY so main.py can run end to end. When a teammate's real file
-is added (interpolation.py, least_squares.py, finite_differences.py,
-integration.py), main.py automatically uses it instead and prints
+is added (interpolation.py, line_fit.py, differentiation.py, integration.py), main.py automatically uses it instead and prints
 "REAL" for that task. Nothing in this file is anyone's graded work.
 Signatures here are the ones main.py's adapters expect - if a teammate's
 real signature differs, edit the matching `call_*` adapter in main.py.
@@ -12,7 +11,7 @@ import numpy as np
 
 # ---- B: interpolation ---------------------------------------------------
 def interpolate(x, y, x_new):
-    """STUB (B). Linear interpolation. Returns dict(value, kind)."""
+    """STUB (B). Linear interpolation. Returns dict(value, method, is_extrapolation, interval)."""
     x = np.asarray(x, float); y = np.asarray(y, float)
     if len(np.unique(x)) != len(x):
         raise ValueError("duplicate x values")
@@ -24,19 +23,19 @@ def interpolate(x, y, x_new):
         i = (0, 1) if x_new < x[0] else (-2, -1)
         slope = (y[i[1]] - y[i[0]]) / (x[i[1]] - x[i[0]])
         value = float(y[i[0]] + slope * (x_new - x[i[0]]))
-    return {"value": value, "kind": kind}
+    return {"value": value, "method": kind,
+            "is_extrapolation": kind == "extrapolation", "interval": None}
 
 
 # ---- C: least squares ---------------------------------------------------
 def line_fit(x, y):
-    """STUB (C). y = a + b*x by least squares. Returns dict(a, b, y_pred, residuals, sse)."""
+    """STUB (C). y = a*x + b (a = slope, b = intercept, same as the real line_fit.py)."""
     x = np.asarray(x, float); y = np.asarray(y, float)
     if np.ptp(x) == 0:
         raise ValueError("all x values are equal")
-    b, a = np.polyfit(x, y, 1)
-    pred = a + b * x
-    res = y - pred
-    return {"a": float(a), "b": float(b), "y_pred": pred,
+    a, b = np.polyfit(x, y, 1)
+    res = y - (a * x + b)
+    return {"a": float(a), "b": float(b),
             "residuals": res, "sse": float(np.sum(res ** 2))}
 
 

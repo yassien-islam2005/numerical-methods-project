@@ -18,22 +18,22 @@ pytest -q                 # all tests
 | Task | Member | Files |
 |---|---|---|
 | A trust | A | `generate_data.py`, `data.csv`, `data_raw.csv`, `data_card.md`, `report_error.py`, `test_report_error.py` |
-| B gap | B | `interpolation.py` *(not in repo yet: `stubs.py` placeholder used)* |
-| C trend | C | `least_squares.py` *(placeholder)* |
+| B gap | B | `interpolation.py` *(Yara's `interpolate` is still inside `Task_B.ipynb`: export it to a .py file)* |
+| C trend | C | `line_fit.py` (branch `malk-task-c`) |
 | D decision | D | `root_finding.py`, `test_root_finding.py`, `task_d_demo.py`, `Task_D_Report.md` |
-| E rate | E | `finite_differences.py` *(placeholder)* |
-| F total | F | `integration.py` *(placeholder)* |
+| E rate | E | `differentiation.py` (branch `task-e`) |
+| F total | F | `integration.py` (branch `Arwa-task-f`) |
 | G forecast | G | `ode_solvers.py`, `test_ode_solvers.py`, `task_g_demo.py`, `Task_G_Report.md` |
 | H integration | H | `main.py`, `test_main.py`, `stubs.py`, `README.md`, `REPORT_frame.md` |
 
 ## How main.py joins the loops
 `main.py` imports each task's real module when the file exists and falls back to `stubs.py` otherwise. The last lines of its output show `REAL` or `STUB` for every task. **To integrate a teammate's file**, drop it in the repo with the module and function names below; if their signature or return keys differ, change only the matching `call_*` adapter at the top of `main.py`.
 
-| Task | Module | Functions main expects | Expected return / call |
+| Task | Module (tried in order) | Function | Notes |
 |---|---|---|---|
-| B | `interpolation` | `interpolate(x, y, x_new)` | dict with `value`, `kind` |
-| C | `least_squares` | `line_fit(x, y)` | dict with `a`, `b`, `sse` (y = a + b·x) |
-| E | `finite_differences` | `forward_diff`, `backward_diff`, `central_diff`, `second_diff` `(f, x, h)` | numbers |
+| B | `interpolation`, `interpolate`, `task_b` | `interpolate(x, y, x_new)` | returns dict with `value`, `method`, `is_extrapolation` |
+| C | `line_fit`, `least_squares` | `line_fit(x, y)` | `a` = slope, `b` = intercept (y = a·x + b), plus `sse` |
+| E | `differentiation`, `finite_differences` | `forward_diff`, `backward_diff`, `central_diff`, `second_derivative` (or `second_diff`) `(f, x, h)` | numbers |
 | F | `integration` | `trapz(x, y)`, `simpson(x, y)` | numbers |
 
 ## Libraries
